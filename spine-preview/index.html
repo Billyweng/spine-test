@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8"/>
+<title>Spine Mobile Preview</title>
+<style>
+  body{margin:0;background:#000;display:flex;justify-content:center;align-items:center;height:100vh}
+  canvas{width:100%;max-width:720px;height:auto}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<!-- PIXI + Spine WebGL Runtime（免費、UMD環境直接用） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/6.5.10/pixi.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/spine-runtime/4.1.24/spine-pixi.min.js"></script>
+
+<script>
+const app = new PIXI.Application({
+  view: document.getElementById("canvas"),
+  resizeTo: window,
+  backgroundAlpha: 0
+});
+const loader = new PIXI.Loader();
+
+/*
+  你的 atlas 會讀取多張 .webp 貼圖，
+  我們只需先把「其中一張直接加入Loader」，
+  其餘會在 atlas 解析時自動載入
+*/
+loader
+  .add("skeleton", "spin_fx.json")
+  .add("atlas", "spin_fx.atlas")
+  .add("spin_fx", "spin_fx.webp"); // 主要載入一張確保 atlas 解析路徑
+
+loader.load((_, res) => {
+  const spineAtlas = new PIXI.spine.core.TextureAtlas(res.atlas.data, path => {
+    // atlas 讀到的每張 webp 都從 Static Assets 直接讀
+    return PIXI.BaseTexture.from(path);
+  });
+
+  const atkLoader = new PIXI.spine.core.AtlasAttachmentLoader(spineAtlas);
+  const skelJson = new PIXI.spine.core.SkeletonJson(atkLoader);
+  const skelData = skelJson.readSkeletonData(JSON.parse(res.skeleton.data));
+
+  const spineObj = new PIXI.spine.Spine(skelData);
+
+  // 直接播放動畫 `bs`
+  spineObj.state.setAnimation(0, "bs", true);
+  spineObj.x = app.screen.width/2;
+  spineObj.y = app.screen.height/2;
+  spineObj.scale.set(1);
+
+  app.stage.addChild(spineObj);
+});
+</script>
+</body>
+</html>
